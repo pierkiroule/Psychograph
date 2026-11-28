@@ -1,5 +1,5 @@
-# Morphoz 5 — Une minute pour soi
+# Morphoz 6 — Une minute pour soi
 
-Six intentions, expérience audiovisuelle de 60 secondes, synthèse Web Audio locale (battements binauraux stéréo, nappes, bruit filtré, réverbération), paysage procédural et fin progressive. Arrêt immédiat, mode silencieux, volume limité, arrêt en arrière-plan. Aucun import ni compte. Prototype de relaxation, sans efficacité clinique établie. Casque nécessaire pour la perception binaurale. VR et export non inclus dans cette branche.
+Six scènes Three.js à géométrie réelle : voiles, poussières, vagues, roches, corolles et ramifications. Caméra perspective, lumières, brouillard, particules, trajectoires lentes et progression 60 s. Son binaural et ambient local, mode silence, arrêt immédiat. Prototype non validé cliniquement. VR non incluse.
 
-npm install && npm run build
+ npm install && npm run build
