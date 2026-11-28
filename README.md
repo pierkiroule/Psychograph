@@ -1,5 +1,3 @@
-# Morphoz 6 — Une minute pour soi
+# Morphoz 7 — Du chaos à la centration
 
-Six scènes Three.js à géométrie réelle : voiles, poussières, vagues, roches, corolles et ramifications. Caméra perspective, lumières, brouillard, particules, trajectoires lentes et progression 60 s. Son binaural et ambient local, mode silence, arrêt immédiat. Prototype non validé cliniquement. VR non incluse.
-
- npm install && npm run build
+Rituel audiovisuel de 120 secondes. Six chaos 3D, ralentissement progressif, convergence vers un point fixe au centre. Son synthétisé localement, plein écran adaptatif, arrêt immédiat. Approche inspirée du pacing et du leading, sans efficacité clinique démontrée.
