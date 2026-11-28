@@ -1,10 +1,10 @@
 {
-  "name": "Morphoz •°",
-  "short_name": "Morphoz",
+  "name": "PhotoResonance •°",
+  "short_name": "PhotoResonance",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f2ed",
-  "theme_color": "#f4f2ed",
+  "background_color": "#101615",
+  "theme_color": "#101615",
   "icons": [
     {
       "src": "icon.svg",
@@ -13,5 +13,5 @@
       "purpose": "any"
     }
   ],
-  "description": "Atelier des métamorphoses"
+  "description": "Photographier les résonances du monde"
 }

@@ -1,5 +1,5 @@
-# Morphoz 2.0 •° — Resonance Flow
+# PhotoResonance •°
 
-Import photos, tap a photo to animate its matter or ∿ to pair contours. Tools: resonance, flow arrows, anchors, eraser. GPU-based spatial deformation, looping two-phase texture advection, adaptive zoom, approximate multiscale fusion. Local projects and JSON preserve photo motion and paired lines. Canvas fallback preserves morphing but does not animate motion arrows. Music not persisted. Export in real time. npm install; npm test; npm run build.
+Photographier les résonances du monde. Appareil photo local avec quatre looks argentiques, contours fantômes de la dernière image, capture successive vers la pellicule, morphing WebGL, lignes, flux et ancrages. La caméra nécessite HTTPS et autorisation ; capture native de secours sans fantôme en direct. Le calque fantôme n'est jamais enregistré. Les données restent locales. Les anciens projets Morphoz restent compatibles.
 
-Centration minute remains on its separate branch. The original HTML is preserved.
+npm install / npm test / npm run build
