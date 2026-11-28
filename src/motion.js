@@ -1,0 +1,7 @@
+// Flow arrows in normalized image coordinates. Anchors suppress local animation.
+export const emptyMotion=()=>({arrows:[],anchors:[]});
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function point(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:clamp(p.x),y:clamp(p.y)}:null}
+export function cleanMotion(m){return {arrows:(Array.isArray(m?.arrows)?m.arrows:[]).slice(0,60).map(a=>({from:point(a?.from),to:point(a?.to)})).filter(a=>a.from&&a.to&&Math.hypot(a.to.x-a.from.x,a.to.y-a.from.y)>.008),anchors:(Array.isArray(m?.anchors)?m.anchors:[]).slice(0,80).map(point).filter(Boolean)}}
+export function fieldAt(m,x,y){let vx=0,vy=0,sw=0,mask=1;for(const {from:a,to:b} of m.arrows){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(len*len||1)),cx=a.x+t*dx,cy=a.y+t*dy,r=.045+Math.min(.12,len*.32),w=Math.exp(-((x-cx)**2+(y-cy)**2)/(2*r*r));vx+=dx*w;vy+=dy*w;sw+=w}for(const a of m.anchors){const d=Math.hypot(x-a.x,y-a.y);let f=clamp((d-.035)/.095);mask=Math.min(mask,f*f*(3-2*f))}const edge=clamp(Math.min(x,y,1-x,1-y)/.065);mask*=edge;return [clamp(vx/Math.max(1,sw)*.58*mask,-.48,.48),clamp(vy/Math.max(1,sw)*.58*mask,-.48,.48),mask]}
+export function motionTexture(m,n=64){m=cleanMotion(m);const data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const [vx,vy,mask]=fieldAt(m,x/(n-1),y/(n-1)),i=(y*n+x)*4;data[i]=Math.round(128+vx*127);data[i+1]=Math.round(128+vy*127);data[i+2]=Math.round(mask*255);data[i+3]=255}return data}
