@@ -1,40 +1,70 @@
 import * as THREE from 'three';
-const presets=[
- {bg:0x142b39,colors:[0x8ebac4,0xd5ece4,0x527c96],kind:'silk'},
- {bg:0x302a43,colors:[0xd0b6db,0xf6e1c4,0x8a91ca],kind:'seeds'},
- {bg:0x102d38,colors:[0x438eaa,0x92d4cd,0xe1dfb0],kind:'water'},
- {bg:0x282c36,colors:[0x776f87,0xc5b69d,0x71948e],kind:'stones'},
- {bg:0x302b45,colors:[0xf5cf9f,0xcd9ebf,0x858cc5],kind:'bloom'},
- {bg:0x172f2e,colors:[0x6fa99c,0xd3d9a1,0x8bc1ba],kind:'forest'}
-];
-function rng(seed){let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
-const PI=Math.PI,TAU=PI*2;
-const smooth=(a,b,x)=>{let f=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)};
-function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,255,255,.75)');g.addColorStop(.5,'rgba(255,255,255,.17)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
-function surface(p,index,seed){const r=rng(seed+index*191),u=new THREE.PlaneGeometry(1,1,76,46),pos=u.attributes.position,rest=new Float32Array(pos.count*3),color=new Float32Array(pos.count*3);const a=new THREE.Color(p.colors[index%3]),b=new THREE.Color(p.colors[(index+1)%3]);let phase=r()*TAU,off=(index-3)*.38;
- for(let i=0;i<pos.count;i++){let s=i%77/76,v=Math.floor(i/77)/46,x,y,z;
- if(p.kind==='silk'){x=(s-.5)*9;y=off+(v-.5)*2.2+.65*Math.sin(s*TAU+phase)+.28*Math.sin(s*12+v*4);z=(v-.5)*3+.8*Math.cos(s*TAU+phase)}
- else if(p.kind==='water'){x=(s-.5)*10;z=(v-.5)*9;y=-1.2+index*.19+.35*Math.sin(x*.9+z*.6+phase)+.22*Math.cos(z*1.2-x*.5)}
- else {let angle=s*TAU+index*.39,rad=.16+v*(1.3+index*.16);x=Math.cos(angle)*rad*(.7+.3*Math.sin(angle*3+phase));y=Math.sin(angle)*rad;z=-.9+v*v*1.8+.65*Math.sin(angle*2+phase)*v+off*.25;}
- rest.set([x,y,z],i*3);pos.setXYZ(i,x,y,z);const c=a.clone().lerp(b,.5+.5*Math.sin(s*5+v*4+phase));color.set([c.r,c.g,c.b],i*3)}
- u.setAttribute('color',new THREE.BufferAttribute(color,3));u.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:p.kind==='water'?.32:.25,depthWrite:false,roughness:.63,metalness:.08});const mesh=new THREE.Mesh(u,mat);mesh.renderOrder=index;mesh.userData={rest,phase,type:'surface',index};return mesh}
+// Ray-marched three-dimensional pigment density, lit by transmitted light.
+const vertex=`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+const fragment=`
+precision highp float;
+varying vec2 uv0;
+uniform vec2 resolution;
+uniform float clock,stage,seed,style;
+uniform vec3 pigment,pigment2;
+float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){float a=.55,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.13+vec3(7.2,3.1,4.7);a*=.48;}return s;}
+float density(vec3 p,float calm,float settle){
+float t=clock; float k=seed*.13;
+vec3 q=p;float radius=mix(1.45,.055,settle);
+q/=radius;
+q.x+=.32*sin(q.y*2.1+q.z*1.2+t*.22+k)*(1.-calm);
+q.z+=.32*sin(q.y*1.8+q.x*2.5-t*.17)*(1.-calm);
+q.y+=.12*sin(q.x*3.+t*.14);
+vec3 w=vec3(noise(q*1.8+vec3(k,t*.08,3)),noise(q*1.8+vec3(7,k,0)),noise(q*1.8+vec3(0,5,k)))-.5;
+q+=w*mix(.9,.22,calm);
+float angle=atan(q.y,q.x);float rr=length(q.xy);
+float petal=.2*sin(angle*3.+q.z*2.+k)+.12*sin(angle*5.-q.z*2.);
+float envelope=1.-smoothstep(.42,1.04,length(q*vec3(1.,mix(.85,1.2,style),1.1))+petal*(1.-calm));
+float f=fb(q*3.2+vec3(k,0,t*.035));
+float ridge=1.-abs(2.*noise(q*6.5+vec3(k,0,0))-1.);
+float strands=pow(ridge,3.)*.20;
+float ink=smoothstep(.27,.65,f+strands);
+return envelope*mix(ink,.75,calm*.6)*mix(2.7,5.5,settle);
+}
+void main(){
+vec2 screen=uv0-.5;vec2 p=screen*resolution/min(resolution.x,resolution.y)*2.9;
+float calm=smoothstep(12.,93.,stage),settle=smoothstep(72.,113.,stage);
+vec3 bg=mix(vec3(.91,.925,.91),vec3(.965,.953,.925),smoothstep(0.,1.,uv0.y));
+bg-=.055*dot(screen,screen);
+vec3 ro=vec3(0,0,4.8),rd=normalize(vec3(p,-4.8));
+float jitter=hash(vec3(gl_FragCoord.xy,seed));
+vec3 sum=vec3(0);float trans=1.;
+float stepSize=.115;
+for(int i=0;i<38;i++){
+float dist=2.65+(float(i)+jitter*.6)*stepSize;
+vec3 x=ro+rd*dist;
+float den=density(x,calm,settle);
+if(den>.007){
+float edge=density(x+vec3(-.09,.12,.06),calm,settle);
+float lit=clamp(.53+(den-edge)*1.7,0.,1.);
+vec3 col=mix(pigment,pigment2,clamp(lit*.72+.28*noise(x*3.+seed),0.,1.));
+col=mix(col,bg,lit*.36);
+float alpha=1.-exp(-den*stepSize*2.3);
+sum+=trans*col*alpha;trans*=1.-alpha;
+if(trans<.015)break;
+}}
+vec3 color=sum+bg*trans;
+float dotMask=1.-smoothstep(.010,.021,length(p));
+color=mix(color,pigment,dotMask*smoothstep(105.,114.,stage));
+color+=(hash(vec3(gl_FragCoord.xy,seed+5.))-.5)*.019;
+gl_FragColor=vec4(clamp(color,0.,1.),1.);
+}`;
+const palettes=[[[.10,.23,.27],[.43,.58,.57]],[[.27,.20,.30],[.62,.51,.61]],[[.09,.25,.37],[.38,.62,.70]],[[.27,.22,.18],[.64,.54,.42]],[[.36,.20,.18],[.78,.55,.42]],[[.15,.29,.23],[.48,.63,.48]]];
 export class Psychograph{
- constructor(canvas){this.canvas=canvas;this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera(43,1,.1,60);this.camera.position.set(0,0,8);this.scene.add(new THREE.HemisphereLight(0xf0f3ff,0x59616f,2));this.key=new THREE.DirectionalLight(0xffe6c8,2.8);this.key.position.set(-3,5,5);this.scene.add(this.key);this.fill=new THREE.PointLight(0xb6e5ff,22,18,2);this.fill.position.set(3,1,4);this.scene.add(this.fill);this.glow=glowTexture();this.seed=Date.now()>>>0;this.index=0;this.elapsed=0;this.session=0;this.active=false;this.intensity=.32;this.last=performance.now();this.frames=0;this.sum=0;this.res=720;this.resize(720,720);this.build();this.center=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow,color:0xfff4d9,transparent:true,opacity:0,depthTest:false,depthWrite:false}));this.center.renderOrder=100;this.center.scale.set(.18,.18,1);this.scene.add(this.center);this.renderer.setAnimationLoop(t=>this.frame(t))}
- resize(w,h){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
- clear(){if(!this.group)return;this.scene.remove(this.group);this.group.traverse(o=>{o.geometry?.dispose();if(o.material)o.material.dispose()})}
- build(){this.clear();const p=presets[this.index],r=rng(this.seed);this.scene.background=new THREE.Color(p.bg);this.scene.fog=new THREE.FogExp2(p.bg,.055);this.group=new THREE.Group();this.scene.add(this.group);
- if(['silk','water','bloom'].includes(p.kind)){for(let i=0;i<7;i++)this.group.add(surface(p,i,this.seed))}
- if(p.kind==='stones'){for(let i=0;i<16;i++){const g=new THREE.IcosahedronGeometry(.35+r()*.8,3),a=g.attributes.position;for(let j=0;j<a.count;j++){const x=a.getX(j),y=a.getY(j),z=a.getZ(j),k=1+.12*Math.sin(x*7+y*4+z*5);a.setXYZ(j,x*k,y*k,z*k)}g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:p.colors[i%3],roughness:.76,metalness:.06}));m.position.set((r()-.5)*5,(r()-.5)*4,(r()-.5)*4);m.scale.set(1,.55+r()*.4,.75);m.userData={type:'stone',base:m.position.clone(),phase:r()*TAU};this.group.add(m)}}
- if(p.kind==='forest'){function branch(group,x,y,z,dir,len,depth){let end=new THREE.Vector3(x,y,z).addScaledVector(dir,len),start=new THREE.Vector3(x,y,z),curve=new THREE.CatmullRomCurve3([start,start.clone().lerp(end,.5).add(new THREE.Vector3(.12*Math.sin(len*9),0,.12)),end]);const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,9,.018+depth*.013,5,false),new THREE.MeshStandardMaterial({color:p.colors[depth%3],roughness:.8}));group.add(mesh);if(depth>0)for(let k=0;k<2;k++){let d=dir.clone().add(new THREE.Vector3((r()-.5)*1.25,.15,(r()-.5)*1.25)).normalize();branch(group,end.x,end.y,end.z,d,len*(.66+r()*.12),depth-1)}else{let leaf=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshStandardMaterial({color:p.colors[1],emissive:p.colors[0],emissiveIntensity:.18}));leaf.position.copy(end);leaf.scale.set(.7,1.7,.5);group.add(leaf)}}
- for(let i=0;i<5;i++){const tree=new THREE.Group();tree.position.set((i-2)*1.25,-2.6,-1+r()*2);branch(tree,0,0,0,new THREE.Vector3((r()-.5)*.4,1,(r()-.5)*.4).normalize(),1.05,4);tree.userData={type:'tree',phase:r()*TAU};this.group.add(tree)}}
- const n=p.kind==='seeds'?6500:2600,arr=new Float32Array(n*3),rest=new Float32Array(n*3),colors=new Float32Array(n*3),ph=new Float32Array(n);for(let i=0;i<n;i++){let x,y,z;if(p.kind==='seeds'){let a=r()*TAU,rad=Math.sqrt(r())*3.6;x=Math.cos(a)*rad;y=Math.sin(a)*rad;z=(r()-.5)*6}else{x=(r()-.5)*11;y=(r()-.5)*9;z=(r()-.5)*12}arr.set([x,y,z],i*3);rest.set([x,y,z],i*3);let c=new THREE.Color(p.colors[i%3]);colors.set([c.r,c.g,c.b],i*3);ph[i]=r()*TAU}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(arr,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));this.points=new THREE.Points(geo,new THREE.PointsMaterial({size:p.kind==='seeds'?.105:.075,map:this.glow,vertexColors:true,transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending}));this.points.userData={type:'dust',rest,ph};this.group.add(this.points)}
- setMoods(ids){const map={'2,9':0,'7,2':1,'0,4':2,'3,11':3,'7,10':4,'5,4':5};let i=map[ids.join(',')]??0;if(i!==this.index){this.index=i;this.build()}}
- setSession(t,active=true){this.session=t;this.active=active}
- fit(w,h){const k=Math.min(1,this.res/Math.max(w,h));this.resize(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)))}
- setIntensity(v){this.intensity=v}
- variation(){this.seed=(Math.random()*4294967295)>>>0;this.build()}
- frame(now){const raw=(now-this.last)/1000,dt=Math.min(.05,Math.max(0,raw));this.last=now;this.elapsed+=dt;const t=this.elapsed,stage=this.active?this.session:0,calm=smooth(12,96,stage),chaos=1-calm,converge=smooth(72,112,stage),breath=Math.sin(stage*TAU/9)*(1-converge);const arc=chaos;this.group.scale.setScalar(Math.max(.001,1-converge));this.group.visible=converge<.999;this.group.rotation.y=chaos*.17*Math.sin(t*.24);this.group.rotation.z=chaos*.10*Math.sin(t*.31);this.camera.position.set(.12*chaos*Math.sin(t*.14),.08*chaos*Math.cos(t*.11),8.5);this.center.material.opacity=smooth(90,112,stage);this.center.scale.set(.18,.18,1);this.scene.background.set(presets[this.index].bg).lerp(new THREE.Color(0x101e24),converge);this.camera.lookAt(0,0,0);
- for(const o of this.group.children){const d=o.userData;if(d.type==='surface'){const a=o.geometry.attributes.position,rest=d.rest;for(let i=0;i<a.count;i++){let x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2];a.setXYZ(i,x,y+(.06+.68*chaos)*Math.sin(x*1.5+z+t*.65+d.phase)+.06*breath,z+(.05+.65*chaos)*Math.cos(x*.9+y+t*.48+d.phase))}a.needsUpdate=true;if(this.frames%5===0)o.geometry.computeVertexNormals();o.material.opacity=(.32+.12*chaos)*(1-converge)}else if(d.type==='dust'){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=d.rest[i*3],y=d.rest[i*3+1],z=d.rest[i*3+2],p=d.ph[i];a.setXYZ(i,x+( .12+1.2*chaos)*Math.sin(t*.45+p+y*.3),y+(.12+1.1*chaos)*Math.sin(t*.39+p+x*.4)+breath*.06,z+(.08+.9*chaos)*Math.cos(t*.35+p))}a.needsUpdate=true;o.material.opacity=(.5+.15*chaos)*(1-converge)}else if(d.type==='stone'){o.position.y=d.base.y+(.04+.65*chaos)*Math.sin(t*.38+d.phase);o.rotation.y=.35*chaos*Math.sin(t*.28+d.phase)}else if(d.type==='tree'){o.rotation.z=.19*chaos*Math.sin(t*.36+d.phase)}}
- this.key.intensity=2.6+.4*arc;this.renderer.render(this.scene,this.camera);this.frames++;this.sum+=raw;if(this.frames%90===0){if(this.sum/90>.045&&this.res>480){this.res=480;this.fit(this.canvas.clientWidth||480,this.canvas.clientHeight||480)}this.sum=0}}
- dispose(){this.renderer.setAnimationLoop(null);this.clear();this.center.material.dispose();this.glow.dispose();this.renderer.dispose()}
+ constructor(canvas){this.canvas=canvas;this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.scene=new THREE.Scene();this.camera=new THREE.Camera();this.res=540;this.index=0;this.elapsed=0;this.last=performance.now();this.frames=0;this.sum=0;this.stage=0;this.u={resolution:{value:new THREE.Vector2(540,540)},clock:{value:0},stage:{value:0},seed:{value:Math.random()*90},style:{value:0},pigment:{value:new THREE.Vector3(...palettes[0][0])},pigment2:{value:new THREE.Vector3(...palettes[0][1])}};this.mat=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:this.u,depthTest:false,depthWrite:false});this.mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.mat);this.mesh.frustumCulled=false;this.scene.add(this.mesh);this.fit(canvas.clientWidth||540,canvas.clientHeight||540);this.renderer.setAnimationLoop(t=>this.frame(t))}
+ fit(w,h){const k=Math.min(1,this.res/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));this.renderer.setSize(w,h,false);this.u.resolution.value.set(w,h)}
+ setMoods(ids){const map={'2,9':0,'7,2':1,'0,4':2,'3,11':3,'7,10':4,'5,4':5};this.index=map[ids.join(',')]??0;this.u.style.value=this.index/5;this.u.pigment.value.fromArray(palettes[this.index][0]);this.u.pigment2.value.fromArray(palettes[this.index][1]);this.variation()}
+ variation(){this.u.seed.value=Math.random()*90}
+ setIntensity(){}
+ setSession(t,active=true){this.stage=active?t:0;this.u.stage.value=this.stage}
+ frame(now){const dt=Math.max(0,(now-this.last)/1000);this.last=now;this.elapsed+=Math.min(dt,.08)*(.18+.82*(1-THREE.MathUtils.smoothstep(this.stage,12,93)));this.u.clock.value=this.elapsed;this.renderer.render(this.scene,this.camera);this.frames++;this.sum+=dt;if(this.frames%75===0){if(this.sum/75>.055&&this.res>320){this.res=Math.max(320,Math.round(this.res*.8));this.fit(this.canvas.clientWidth,this.canvas.clientHeight)}this.sum=0}}
+ dispose(){this.renderer.setAnimationLoop(null);this.mesh.geometry.dispose();this.mat.dispose();this.renderer.dispose()}
 }
