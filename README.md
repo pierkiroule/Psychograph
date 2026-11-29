@@ -1,4 +1,4 @@
-# Morpho•° — 4.4.0
+# Morpho•° — 4.5.0
 
 Le Studio photo-vidéo de vos créations résonantes !
 
@@ -15,3 +15,5 @@ Node 22, npm install, npm test, npm run build. Déploiement Vercel HTTPS. PWA ho
 
 ## Limites
 WebGL et MediaRecorder dépendent du navigateur. MP4 si pris en charge, sinon WebM. Le moteur de secours Canvas ne reproduit pas tous les effets GPU. Les effets optiques photo utilisent une résolution de travail limitée. Bokeh simulé, pas de segmentation de profondeur. La musique source n’est pas conservée avec le projet modifiable, mais peut être intégrée au film. Le stockage local est lié à l’origine web : utiliser une adresse stable et exporter les créations importantes. Tests sur appareil réel recommandés.
+
+Le rendu vidéo affiche une progression et bloque les commandes jusqu’à la fin ou l’annulation. L’atelier possède un aperçu flottant réductible. Les raccords utilisent une enveloppe de zoom atténuée.
