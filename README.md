@@ -1,9 +1,5 @@
-# PhotoResonance 3.1 •° — OrganicMorph
+# Morpho•° — Studio photo-vidéo de vos créations résonantes !
 
-Photographier les résonances du monde. Viseur immersif, sept pellicules, pelure N-1 interactive (Formes, Couleurs, Matières, Sans), zones d'écho locales sans score, atelier de résonances, flux et ancrages. OrganicMorph utilise OKLab/OKLCH, palettes tonales, fusion multibande à deux rayons, diffusion guidée par les lignes, zoom adaptatif et mouvement continu. La fusion multibande est une approximation GPU, pas une pyramide laplacienne complète. Pas d’IA, pas de calcul de profondeur réelle. Canvas de secours sans flux ni moteur chromatique avancé. Projet local compatible avec les versions précédentes. Caméra HTTPS et autorisation nécessaires.
+Conception : Pierre-Henri Garnier.
 
-npm install
-npm test
-npm run build
-
-Le bouton ∿ fait défiler les pelures. Un doigt déplace le calque, deux doigts le tournent et l'agrandissent. Double toucher pour recentrer. Les zones lumineuses indiquent une similarité visuelle heuristique, jamais une obligation de cadrage. La pelure n'est pas enregistrée.
+Tuto → Photo → Morpho → Mémo. Viseur et pelures perceptives, OrganicMorph, bibliothèque locale IndexedDB de projets et films. Les projets sont modifiables et exportables. Les films sont sauvegardés en local ; la musique source n’est pas conservée dans le projet. Le stockage dépend de l’origine web et du navigateur, prévoir des exports. Caméra HTTPS avec permission. npm test / npm run build.

@@ -1,6 +1,6 @@
 {
-  "name": "PhotoResonance •°",
-  "short_name": "PhotoResonance",
+  "name": "Morpho•°",
+  "short_name": "Morpho",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#101615",
@@ -13,5 +13,5 @@
       "purpose": "any"
     }
   ],
-  "description": "Photographier les résonances du monde"
+  "description": "Le Studio photo-vidéo de vos créations résonantes ! — Conception Pierre-Henri Garnier"
 }
