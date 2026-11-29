@@ -25,11 +25,11 @@ vec3 hueMix(vec3 a,vec3 b,float t){float ca=length(a.yz),cb=length(b.yz);float h
 vec3 tonal(vec3 lo,vec3 mid,vec3 hi,float L){return mix(mix(lo,mid,smoothstep(.12,.55,L)),hi,smoothstep(.5,.92,L));}
 vec3 migrate(vec3 c,vec3 src,vec3 dst,float k){vec3 target=hueMix(src,dst,k);return vec3(c.x+(target.x-src.x)*.35,c.yz+(target.yz-src.yz)*.72);}
 
-void main(){if(t<=.000001){gl_FragColor=vec4(movingPhoto(a,motionA,uv,cropA,seconds*.18),1.);return;}if(t>=.999999){gl_FragColor=vec4(movingPhoto(b,motionB,uv,cropB,seconds*.18),1.);return;}float env=sin(3.14159265*t);float dream=amount*env;vec2 center=mix(focusA,focusB,t);float zoom=1.+dream*(.24+1.15*difference);vec2 p=mix(uv,center,1.-1./zoom);p+=vec2(sin(clock*.21),cos(clock*.17))*.018*dream;vec2 edge=sin(3.14159*clamp(p,0.,1.));float f=fb(p*3.7+vec2(clock*.065,0.));vec2 drift=vec2(fb(p*4.+vec2(3.,clock*.08)),fb(p*4.+vec2(clock*.07,8.)))-.5;
-p+=drift*edge.x*edge.y*dream*(.12+.045*energy);
+void main(){if(t<=.000001){gl_FragColor=vec4(movingPhoto(a,motionA,uv,cropA,seconds*.18),1.);return;}if(t>=.999999){gl_FragColor=vec4(movingPhoto(b,motionB,uv,cropB,seconds*.18),1.);return;}float env=sin(3.14159265*t);env*=env;float dream=amount*env;vec2 center=mix(focusA,focusB,t);float zoom=1.+dream*(.045+.22*difference);vec2 p=mix(uv,center,1.-1./zoom);p+=vec2(sin(clock*.21),cos(clock*.17))*.006*dream;vec2 edge=sin(3.14159*clamp(p,0.,1.));float f=fb(p*3.7+vec2(clock*.065,0.));vec2 drift=vec2(fb(p*4.+vec2(3.,clock*.08)),fb(p*4.+vec2(clock*.07,8.)))-.5;
+p+=drift*edge.x*edge.y*dream*(.045+.025*energy);
 vec2 pa=p,pb=p;for(int j=0;j<4;j++){pa=mix(pa,p-decode(texture2D(flowB,clamp(pa,0.,1.)))*t,.7);pb=mix(pb,p-decode(texture2D(flowA,clamp(pb,0.,1.)))*(1.-t),.7);}
 float phase=seconds*.18;vec3 A=movingPhoto(a,motionA,pa,cropA,phase),B=movingPhoto(b,motionB,pb,cropB,phase);
-float nearFlow=texture2D(flowB,p).b;float bias=((f-.5)*.48+nearFlow*.24)*dream;float m=smoothstep(0.,1.,clamp(t+bias,0.,1.));
+float nearFlow=texture2D(flowB,p).b;float bias=((f-.5)*.48+nearFlow*.24)*dream;float m=clamp(t+bias,0.,1.);
 float chromaT=smoothstep(0.,.78,t),shapeT=smoothstep(.12,.92,t),textureT=smoothstep(.23,.95,t);
 vec2 r=vec2(.004+.014*dream,0.);vec2 r2=r*2.6;
 vec3 softA=(A*2.+movingPhoto(a,motionA,pa+r.xy,cropA,phase)+movingPhoto(a,motionA,pa-r.xy,cropA,phase)+movingPhoto(a,motionA,pa+r.yx,cropA,phase)+movingPhoto(a,motionA,pa-r.yx,cropA,phase))/6.;
