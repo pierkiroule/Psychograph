@@ -1,4 +1,4 @@
-# Morpho•° — 4.6.0
+# Morpho•° — 4.7.0
 
 Le Studio photo-vidéo de vos créations résonantes !
 
@@ -6,7 +6,7 @@ Conception : Pierre-Henri Garnier — https://www.linkedin.com/in/pierrehenrigar
 
 ## Parcours
 - Tuto : accueil, logo animé, aide contextuelle.
-- Photo : 16 pellicules, 11 réglages, pelures N−1 Formes/Couleurs/Matières, échos visuels heuristiques.
+- Photo : 7 pellicules créatives + mode naturel, 11 réglages, pelures N−1 Formes/Couleurs/Matières, échos visuels heuristiques.
 - Morpho : montage, lignes de résonance, flux et ancrages, OrganicMorph WebGL, aperçu, musique, export vidéo.
 - Mémo : bibliothèque IndexedDB, favoris, tri, reprise, exports.
 
@@ -19,3 +19,5 @@ WebGL et MediaRecorder dépendent du navigateur. MP4 si pris en charge, sinon We
 Le rendu vidéo affiche une progression et bloque les commandes jusqu’à la fin ou l’annulation. L’atelier possède un aperçu flottant réductible. Les raccords utilisent une enveloppe de zoom atténuée.
 
 Identité Dark Studio : anthracite, texte clair, verre discret et bleu froid. Le flou est réservé aux panneaux de navigation et d’édition ; les surfaces de rendu restent sombres et mates.
+
+Photo 4.7 : vidéo native sans filtre, analyse indépendante à faible résolution, effets adaptatifs dans le laboratoire avancé. L’aperçu des effets complexes est approximatif ; la capture emploie une résolution de travail supérieure.
